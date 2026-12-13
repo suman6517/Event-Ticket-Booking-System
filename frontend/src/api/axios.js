@@ -22,13 +22,24 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// A 401 means the stored session is no longer valid: clear it and send the
-// user to login (unless already there, e.g. a failed login attempt).
+// A 401 on a regular API call means the stored session is no longer valid:
+// clear it and send the user to login. Auth-endpoint 401s are excluded and
+// handled by their callers instead, which prevents redirect loops:
+// - /auth/login 401 = wrong credentials (shown inline by the login form)
+// - /auth/register 401 = not expected, shown inline by the register form
+// - /auth/me 401 = session restore clears state; ProtectedRoute redirects
+//   only users actually on a protected page.
+const isAuthEndpoint = (url = "") =>
+  url.includes("/auth/login") ||
+  url.includes("/auth/register") ||
+  url.includes("/auth/me");
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (
       error.response?.status === 401 &&
+      !isAuthEndpoint(error.config?.url) &&
       window.location.pathname !== "/login"
     ) {
       clearSession();

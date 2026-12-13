@@ -13,7 +13,7 @@ const navLinkClass = ({ isActive }) =>
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { isAuthenticated, isAdmin, logout } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -38,7 +38,12 @@ export default function Navbar() {
           <NavLink to="/" end className={navLinkClass}>
             Discover
           </NavLink>
-          {isAuthenticated ? (
+          {isLoading ? (
+            <span
+              aria-hidden="true"
+              className="ml-2 h-9 w-28 animate-pulse rounded-full bg-ink-100"
+            />
+          ) : isAuthenticated ? (
             <>
               <NavLink to="/dashboard" className={navLinkClass}>
                 My Dashboard
@@ -65,7 +70,7 @@ export default function Navbar() {
                 to="/register"
                 className="ml-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700"
               >
-                Get started
+                Register
               </NavLink>
             </>
           )}
@@ -91,7 +96,12 @@ export default function Navbar() {
             <NavLink to="/" end className={navLinkClass}>
               Discover
             </NavLink>
-            {isAuthenticated ? (
+            {isLoading ? (
+              <span
+                aria-hidden="true"
+                className="mt-1 h-10 animate-pulse rounded-full bg-ink-100"
+              />
+            ) : isAuthenticated ? (
               <>
                 <NavLink to="/dashboard" className={navLinkClass}>
                   My Dashboard
@@ -118,7 +128,7 @@ export default function Navbar() {
                   to="/register"
                   className="mt-2 rounded-full bg-brand-600 px-4 py-2.5 text-center text-sm font-semibold text-white"
                 >
-                  Get started
+                  Register
                 </NavLink>
               </>
             )}
