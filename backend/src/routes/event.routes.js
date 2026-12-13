@@ -4,7 +4,13 @@ const Joi = require("joi");
 const { authenticate } = require("../middleware/authenticate");
 const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
-const { create } = require("../controllers/event.controller");
+const {
+  list,
+  getById,
+  create,
+  update,
+  remove,
+} = require("../controllers/event.controller");
 
 // stripUnknown prevents clients from supplying fields such as id.
 const VALIDATION_OPTIONS = {
@@ -12,17 +18,41 @@ const VALIDATION_OPTIONS = {
   stripUnknown: true,
 };
 
+const eventFields = {
+  eventCode: Joi.string().trim().min(1).max(255),
+  name: Joi.string().trim().min(1).max(255),
+  venue: Joi.string().trim().min(1).max(255),
+  category: Joi.string().trim().min(1).max(255),
+  dateTime: Joi.date().iso().greater("now"),
+  ticketPrice: Joi.number().positive().max(99999999.99),
+  availableSeats: Joi.number().integer().positive().max(2147483647),
+};
+
 const createEventSchema = Joi.object({
-  eventCode: Joi.string().trim().min(1).max(255).required(),
-  name: Joi.string().trim().min(1).max(255).required(),
-  venue: Joi.string().trim().min(1).max(255).required(),
-  category: Joi.string().trim().min(1).max(255).required(),
-  dateTime: Joi.date().iso().greater("now").required(),
-  ticketPrice: Joi.number().positive().max(99999999.99).required(),
-  availableSeats: Joi.number().integer().positive().max(2147483647).required(),
+  eventCode: eventFields.eventCode.required(),
+  name: eventFields.name.required(),
+  venue: eventFields.venue.required(),
+  category: eventFields.category.required(),
+  dateTime: eventFields.dateTime.required(),
+  ticketPrice: eventFields.ticketPrice.required(),
+  availableSeats: eventFields.availableSeats.required(),
+});
+
+const updateEventSchema = Joi.object(eventFields).min(1).required();
+
+const eventIdSchema = Joi.object({
+  id: Joi.number().integer().positive().required(),
 });
 
 const router = express.Router();
+
+router.get("/", list);
+
+router.get(
+  "/:id",
+  validate({ params: eventIdSchema }, VALIDATION_OPTIONS),
+  getById
+);
 
 router.post(
   "/",
@@ -30,6 +60,25 @@ router.post(
   authorize("ADMIN"),
   validate({ body: createEventSchema }, VALIDATION_OPTIONS),
   create
+);
+
+router.put(
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  validate(
+    { params: eventIdSchema, body: updateEventSchema },
+    VALIDATION_OPTIONS
+  ),
+  update
+);
+
+router.delete(
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  validate({ params: eventIdSchema }, VALIDATION_OPTIONS),
+  remove
 );
 
 module.exports = router;
