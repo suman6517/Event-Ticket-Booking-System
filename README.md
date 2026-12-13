@@ -1,371 +1,349 @@
-# 🎟️ Tixora — Event Ticket Booking System
+# Tixora — Event Ticket Booking System
 
-A full-stack event ticket booking application where users can discover events, book tickets, and manage their bookings. Administrators can create events, manage available seats, and maintain the event catalog.
+Tixora is a full-stack web application for discovering events and booking
+tickets. Visitors can browse and search events, create an account, book
+tickets with instant confirmation, and manage their bookings. Administrators
+manage the whole event catalog: creating events, editing details, adding
+seats, and safely removing events that have no bookings.
 
-Built using **React, Node.js, Express.js, and MySQL**, with a focus on clean architecture, secure authentication, and Test-Driven Development (TDD).
+This project was built in two parts. The backend is an Express + MySQL API
+with JWT authentication, role-based authorization, and transactional booking
+logic. The frontend is a React + Vite single-page application that talks to
+that API. The work was done feature by feature, test-first, so the system
+behaves correctly in the difficult cases too — for example, two people
+trying to book the last seats at the same time, or an admin trying to delete
+an event that already has bookings.
 
----
+**Repository:** <https://github.com/suman6517/Event-Ticket-Booking-System>
 
-## ✨ Features
+> **No payment gateway is integrated.** Booking confirms immediately and
+> reserves seats. No real payment is processed anywhere in this project,
+> and the interface says so honestly.
 
-### 👤 User Features
+## Table of contents
 
-- **Register and Login:** Create an account and securely log in.
-- **Discover Events:** Browse all available events.
-- **Search and Filter:** Find events by name, venue, category, date, and ticket price.
-- **Event Details:** View event information, ticket prices, and available seats.
-- **Book Tickets:** Select the number of tickets and confirm a booking.
-- **Booking Confirmation:** View booking details immediately after booking.
-- **My Bookings:** View booking history and upcoming tickets.
-- **Cancel Bookings:** Cancel eligible bookings and automatically restore available seats.
+- [1. Project overview](#1-project-overview)
+- [2. Prerequisites](#2-prerequisites)
+- [3. Backend installation](#3-backend-installation)
+- [4. Admin account setup](#4-admin-account-setup)
+- [5. Frontend installation](#5-frontend-installation)
+- [6. Database design and backend architecture](#6-database-design-and-backend-architecture)
+- [7. Frontend architecture](#7-frontend-architecture)
+- [8. Complete API documentation](#8-complete-api-documentation)
+- [9. Booking workflow](#9-booking-workflow)
+- [10. Testing](#10-testing)
+- [11. Environment variables](#11-environment-variables)
+- [12. Troubleshooting](#12-troubleshooting)
+- [13. Screenshots](#13-screenshots)
+- [14. My AI usage and development process](#14-my-ai-usage-and-development-process)
+- [15. Future improvements](#15-future-improvements)
+- [16. Final assessment checklist](#16-final-assessment-checklist)
+- [17. Contribution and license](#17-contribution-and-license)
 
-### 🛠️ Admin Features
+## 1. Project overview
 
-- **Admin Dashboard:** View event statistics and available seats.
-- **Create Events:** Add new events with unique event codes.
-- **Manage Events:** View, update, and delete events.
-- **Add Seats:** Increase the available seats of an existing event.
-- **Search Events:** Find events by name.
-- **Safe Event Deletion:** Events with existing bookings cannot be deleted.
+### What Tixora does
 
-> **Note:** This project does not currently include a payment gateway. Bookings are confirmed immediately, and no real payment is processed.
+Tixora lets people find events happening around them, see the details
+(name, venue, date, price, remaining seats), and book tickets in a few
+clicks. Each booking is stored with its own price snapshot, so later price
+changes never rewrite history. Users can cancel eligible bookings, which
+returns their seats to the event. Administrators keep the catalog healthy:
+publishing events, fixing details, topping up seats, and removing events
+that have no bookings.
 
----
+### Who uses it
 
-## 🧰 Technology Stack
+- **Guests** can browse, search, and view event details without an account.
+- **USER** accounts can book tickets, see booking confirmation, view their
+  booking history and upcoming tickets, and cancel eligible bookings.
+- **ADMIN** accounts additionally manage the full catalog from the admin
+  dashboard.
 
-| Area | Technologies |
-|---|---|
-| Frontend | React 19, Vite 8, JavaScript |
-| Styling | Tailwind CSS 4 |
-| Routing | React Router 7 |
-| API Communication | Axios |
-| Authentication State | React Context API |
-| Icons | Lucide React |
-| Backend | Node.js, Express 5 |
-| Database | MySQL 8 |
-| ORM | Sequelize 6 |
-| Authentication | JWT, bcrypt |
-| Validation | Joi |
-| Testing | Jest, Supertest |
-| Database Migrations | Custom Sequelize migration runner |
+### Main features
 
----
+**For users**
 
-## 📁 Project Structure
+- Registration and login with a session that survives page refreshes
+- Event discovery with search and filters (name, venue, category, date
+  range, price range — all combinable, via the backend search API)
+- Event details with live availability
+- Ticket booking with quantity selection and instant confirmation
+- Booking history (confirmed and cancelled), upcoming tickets, and
+  statistics on the user dashboard
+- Owner-only cancellation that restores seats atomically
 
-```text
-Tixora/
-│
-├── backend/
-│   ├── migrations/
-│   ├── scripts/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── errors/
-│   │   ├── middleware/
-│   │   ├── mappers/
-│   │   ├── models/
-│   │   ├── repositories/
-│   │   ├── routes/
-│   │   └── services/
-│   │
-│   └── tests/
-│
-├── frontend/
-│   └── src/
-│       ├── api/
-│       ├── assets/
-│       ├── components/
-│       ├── context/
-│       ├── hooks/
-│       ├── layouts/
-│       ├── pages/
-│       ├── routes/
-│       └── utils/
-│
-├── docker-compose.yml
-├── README.md
-└── prompts/                 # AI conversation history for submission
-```
+**For administrators**
 
-### Understanding the folders
+- Dashboard statistics: total, upcoming, and past events, sold-out upcoming
+  events, and available seats
+- Create, edit, and delete events through validated forms
+- Add seats with an atomic increment (never replaces the current count)
+- Search/manage the catalog; deletion is blocked with HTTP 409 when
+  bookings exist, protecting booking history
 
-**Backend**
-- `config/` – Database configuration.
-- `controllers/` – Handles incoming API requests and responses.
-- `middleware/` – Authentication, authorization, validation and error handling.
-- `models/` – Database models and relationships.
-- `repositories/` – Database queries and operations.
-- `routes/` – API endpoint definitions.
-- `services/` – Main business logic.
-- `migrations/` – Database schema changes.
-- `tests/` – Automated unit and integration tests.
+## 2. Prerequisites
 
-**Frontend**
-- `api/` – Axios configuration and API functions.
-- `components/` – Reusable UI components.
-- `context/` – Global authentication state.
-- `hooks/` – Reusable React hooks.
-- `layouts/` – Shared page layouts.
-- `pages/` – Application pages.
-- `routes/` – Application routing and protected routes.
-- `utils/` – Validation, formatting and helper functions.
+Install these before setting the project up:
 
----
+| Software     | Why it is needed                                                        | Checked with            |
+| ------------ | ----------------------------------------------------------------------- | ----------------------- |
+| Git          | Clone and work with the repository                                      | `git --version`         |
+| Node.js + npm | Run the backend and the frontend build tooling                       | `node -v`, `npm -v`     |
+| Docker Desktop (or Docker Engine) | Run MySQL 8.4 in a container using the included Compose file | `docker --version`, `docker compose version` |
+| MySQL 8.4    | Only needed if you do **not** use Docker; the Compose file provides it | —                       |
 
-# 🚀 Getting Started
+This project was developed and tested on Node.js v24. Use a current
+LTS release of Node (the frontend tooling, Vite 8, requires a recent
+Node 20+/22+). You do not need a separate MySQL install if Docker works
+on your machine — `docker-compose.yml` in the repository root starts an
+official `mysql:8.4` container named `incubyte-mysql`. If you prefer your
+own MySQL, make sure a database and user exist matching your
+`backend/.env` values (see Step 5 below).
 
-Follow these steps to run the project on your local machine.
-
-## 1. Prerequisites
-
-Install the following before starting:
-
-| Software | Purpose |
-|---|---|
-| Node.js 20+ | Run the backend and frontend |
-| npm | Install project dependencies |
-| MySQL 8 | Store application data |
-| Git | Clone the repository |
-| Docker Desktop | Recommended for running MySQL using Docker Compose |
-
-Check your installations:
+Check your versions:
 
 ```bash
 node -v
 npm -v
 git --version
 docker --version
+docker compose version
 ```
 
-## 2. Clone the Repository
+## 3. Backend installation
 
-Open your terminal and run:
+Follow these steps in order. They take you from a fresh clone to a running
+API connected to a migrated MySQL database.
+
+### Step 1: Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/suman6517/Event-Ticket-Booking-System.git
+cd Event-Ticket-Booking-System
 ```
 
-Move into the project directory:
+### Step 2: Create the root environment file (for Docker Compose)
 
-```bash
-cd Tixora
-```
-
-Replace the repository URL with your actual GitHub repository URL.
-
-## 3. Start MySQL
-
-The project includes a Docker Compose configuration for local MySQL.
-
-Make sure Docker Desktop is running.
-
-From the root project directory, execute:
-
-```bash
-docker compose up -d
-```
-
-This starts the MySQL container and creates the configured database and application user.
-
-Check whether the container is running:
-
-```bash
-docker ps
-```
-
-Make sure the MySQL container is healthy before continuing.
-
-If you prefer an existing MySQL installation, configure the database and credentials according to your environment instead.
-
-## 4. Configure the Backend
-
-Open a new terminal.
-
-Navigate to the backend directory:
-
-```bash
-cd backend
-```
-
-Install the dependencies:
-
-```bash
-npm install
-```
-
-Create your environment file:
+The Compose file reads two variables from a `.env` file in the repository
+root: the MySQL root password and the application user's password.
 
 ```bash
 cp .env.example .env
 ```
 
-Open `backend/.env` and configure your database credentials and JWT settings.
+Open the new root `.env` and replace both placeholders with your own local
+values, for example:
 
-Example configuration:
-
-```env
-PORT=5001
-NODE_ENV=development
-
-DB_HOST=127.0.0.1
-DB_PORT=3307
-DB_NAME=event_booking
-DB_USER=your_database_user
-DB_PASSWORD=your_database_password
-
-DB_TEST_NAME=event_booking_test
-
-JWT_SECRET=your_long_random_secret
-JWT_EXPIRES_IN=1h
-
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```ini
+DB_ROOT_PASSWORD=put-a-local-root-password-here
+DB_PASSWORD=put-a-local-app-password-here
 ```
 
-Use the actual database username and password configured in your Docker Compose or MySQL setup.
+The `DB_PASSWORD` you choose here must match `DB_PASSWORD` in
+`backend/.env` (Step 4), because Compose creates the MySQL user with this
+password. Never commit either file — both are git-ignored.
 
-**Important:** Never share your real database password or JWT secret. The `.env` file should not be committed to GitHub.
+### Step 3: Start MySQL using Docker
 
-## 5. Run Database Migrations
-
-Make sure you are still inside the `backend/` directory.
-
-Run:
+From the repository root:
 
 ```bash
-npm run db:migrate
+docker compose up -d
+docker ps
 ```
 
-This creates the required database tables:
+Plain-English summary of what that starts (from `docker-compose.yml`):
+a single container named **`incubyte-mysql`** running the official
+`mysql:8.4` image, restarting automatically, publishing MySQL on host port
+**3307** (mapped to container port 3306), storing data in the
+`mysql_data` volume, and health-checking itself with `mysqladmin ping`
+every 10 seconds. Compose also creates the `event_booking` database and
+the `event_user` account automatically.
 
-- users
-- events
-- bookings
+`docker ps` should list `incubyte-mysql` with status like `Up … (healthy)`
+once MySQL is ready. If you use your own MySQL instead, make sure it is
+running and reachable at the host/port in your `backend/.env`.
 
-Check the migration status:
+### Step 4: Install backend dependencies
 
 ```bash
-npm run db:migrate:status
+cd backend
+npm install
 ```
 
-You should see all three migrations marked as applied (`up`).
+### Step 5: Configure backend environment variables
 
-The application uses database migrations to manage schema changes safely instead of deleting and recreating tables.
+```bash
+cp .env.example .env
+```
 
-## 6. Start the Backend Server
+Edit `backend/.env`. The example file ships safe placeholder values so the
+project parses, but you must replace the secrets yourself:
 
-From the `backend/` directory, execute:
+| Variable       | Purpose                                                                 | Example in `.env.example`      | Required |
+| -------------- | ----------------------------------------------------------------------- | ------------------------------ | -------- |
+| `PORT`         | Port the API listens on                                                 | `5001`                         | No (server defaults to 5000 if unset) |
+| `NODE_ENV`     | `development` locally; `production` hides internal error details        | `development`                  | No       |
+| `DB_HOST`      | MySQL host. With Docker Compose on the same machine: `127.0.0.1`        | `127.0.0.1`                    | Yes      |
+| `DB_PORT`      | MySQL port **on your machine** (Compose maps `3307:3306`)               | `3307`                         | Yes      |
+| `DB_NAME`      | Main application database                                               | `event_booking`                | Yes      |
+| `DB_TEST_NAME` | Dedicated test database                                                 | `event_booking_test`           | Yes (for tests) |
+| `DB_USER`      | MySQL user (created by Compose as `event_user`)                         | `event_user`                   | Yes      |
+| `DB_PASSWORD`  | MySQL user password — must match the root `.env` used by Compose        | `change_me`                    | Yes      |
+| `JWT_SECRET`   | Secret used to sign login tokens. Generate your own long random value, never reuse the placeholder | `change_me` | Yes |
+| `JWT_EXPIRES_IN` | Token lifetime                                                      | `1h`                           | No       |
+| `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API                 | `http://localhost:5173,http://127.0.0.1:5173` | No (defaults to local Vite origins) |
+
+Generate a JWT secret locally (the output is yours to keep private):
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+`backend/.env` (real values) stays on your machine and is git-ignored.
+`backend/.env.example` is the tracked template — that is the only env file
+that belongs in Git.
+
+### Step 6: Understand the two databases
+
+This project uses **two separate databases** on purpose:
+
+- **`event_booking`** — the real application database. The backend uses it
+  whenever you run the server normally. It holds the application’s users,
+  events, and bookings.
+- **`event_booking_test`** — a dedicated database used **exclusively** by
+  the automated tests. It must never contain or modify production
+  application data.
+
+> ⚠️ **Warning:** never run the automated test suite, test cleanup, or
+> test migrations against `event_booking`. The test helper
+> (`backend/tests/helpers/testDatabase.js`) refuses to run unless the
+> database name ends with `_test`, and all test commands in this README
+> are wired to the test database. Keep it that way.
+
+If Docker Compose created your MySQL, `event_booking` already exists.
+Create the test database once (and grant the app user access, including
+the `REFERENCES` privilege so booking foreign keys can be created and
+verified):
+
+```bash
+docker exec -it incubyte-mysql mysql -u root -p
+```
+
+```sql
+CREATE DATABASE IF NOT EXISTS event_booking_test;
+GRANT ALL PRIVILEGES ON event_booking_test.* TO 'event_user'@'%';
+FLUSH PRIVILEGES;
+EXIT;
+```
+
+(Enter the root password from your root `.env` when prompted. Adjust the
+user/host if your setup differs.)
+
+### Step 7: Prepare and migrate the application database
+
+Schema changes are managed by version-controlled migrations in
+`backend/migrations/`, applied by the included runner
+(`backend/scripts/migrate.js`), which records applied migrations in a
+`SequelizeMeta` table:
+
+```bash
+cd backend
+npm run db:migrate:status   # see what is already applied (first run: all pending)
+npm run db:migrate          # apply pending migrations to DB_NAME (event_booking)
+npm run db:migrate:status   # verify: all three migrations now "up"
+```
+
+This creates the `users`, `events`, and `bookings` tables (see
+[Database design](#6-database-design-and-backend-architecture)). Use
+migrations instead of `sync({ force: true })`: force-sync drops and
+recreates tables, destroying data, and cannot evolve a live schema
+safely. Roll back the most recent migration with `npm run db:migrate:undo`
+(only on databases you own).
+
+### Step 8: Start the backend
 
 ```bash
 npm start
 ```
 
-The backend should start on:
-
-```text
-http://127.0.0.1:5001
-```
-
-Check whether the backend is running by opening:
-
-```text
-http://127.0.0.1:5001/api/health
-```
-
-Expected response:
-
-```json
-{
-  "success": true,
-  "message": "Event Ticket Booking API is running"
-}
-```
-
-Keep this terminal running.
-
-## 7. Configure the Frontend
-
-Open a **second terminal**. Do not stop the backend.
-
-Navigate to the frontend directory from the project root:
-
-```bash
-cd frontend
-```
-
-Install frontend dependencies:
-
-```bash
-npm install
-```
-
-Create the frontend environment file:
-
-```bash
-cp .env.example .env.local
-```
-
-Open `frontend/.env.local` and configure:
-
-```env
-VITE_API_BASE_URL=http://127.0.0.1:5001/api
-```
-
-This tells the React application where the backend API is running.
-
-## 8. Start the Frontend
-
-From the `frontend/` directory, run:
+or, with auto-restart while developing:
 
 ```bash
 npm run dev
 ```
 
-Open the following URL in your browser:
+The server connects to MySQL first and only then starts listening
+(`backend/src/server.js`). With the example configuration it runs on
+<http://127.0.0.1:5001>.
 
-**http://localhost:5173**
+### Step 9: Verify the backend
 
-You should now see the Tixora landing page.
-
-You can register an account, browse events and start using the application.
-
-## 9. Build the Frontend
-
-To generate the production build:
+Open <http://127.0.0.1:5001/api/health> in a browser, or run:
 
 ```bash
-npm run build
+curl http://127.0.0.1:5001/api/health
 ```
 
-To preview the production build locally:
+A healthy backend answers:
+
+```json
+{ "success": true, "message": "Event Ticket Booking API is running" }
+```
+
+## 4. Admin account setup
+
+Public registration **intentionally always creates `USER` accounts** —
+nobody can register themselves as an admin through the API. To use the
+Admin Dashboard locally, register normally and then promote that one
+account directly in your **local application database**. This is a trusted
+database-administration operation: do it only on your own machine/database,
+never casually on a deployed production system.
+
+### Step 1: Register a normal account
+
+Start the backend (Step 8 above) and the frontend (Section 5), open
+<http://localhost:5173/register>, and register with an email and password.
+The new account has role `USER`.
+
+### Step 2: Open MySQL inside the Docker container
+
+First confirm the real container name:
 
 ```bash
-npm run preview
+docker ps
 ```
 
-The generated files will be available inside:
+The Compose file names it `incubyte-mysql`. Connect as root (you will be
+prompted for the root password from your root `.env`):
 
-```text
-frontend/dist/
+```bash
+docker exec -it incubyte-mysql mysql -u root -p
 ```
 
----
+If your container has a different name, use the name from `docker ps`
+instead of `incubyte-mysql`.
 
-## 🔐 Admin Account Setup
+### Step 3: Select the application database
 
-Public registration always creates a normal `USER` account. Users cannot assign themselves the `ADMIN` role through the registration API.
+```sql
+SHOW DATABASES;
+USE event_booking;
+SHOW TABLES;
+```
 
-To access the admin dashboard during local development:
+This is the local application database — **not** `event_booking_test`.
 
-1. Register a normal account.
-2. Open your MySQL database.
-3. Select the `event_booking` database.
-4. Find your account in the `users` table.
-5. Change its role to `ADMIN`.
+### Step 4: Find the registered account
 
-Example SQL:
+```sql
+SELECT id, email, role FROM users;
+```
+
+Find the row with the email you just registered. Its role should be `USER`.
+
+### Step 5: Promote the account to ADMIN
 
 ```sql
 UPDATE users
@@ -373,73 +351,161 @@ SET role = 'ADMIN'
 WHERE email = 'your-email@example.com';
 ```
 
-6. Log out of the application.
-7. Log in again to obtain a JWT containing the updated role.
-8. Open `/admin`.
+Replace `your-email@example.com` with the actual registered email. Only an
+authorized local developer/administrator should run this.
 
-Only do this on a database you control. Never promote an account in a production database without proper authorization.
+### Step 6: Verify the role
 
----
+```sql
+SELECT id, email, role
+FROM users
+WHERE email = 'your-email@example.com';
+```
 
-## 🗄️ Database Design
+`role` should now read `ADMIN`.
 
-Tixora uses three main database tables.
+### Step 7: Exit MySQL
 
-### Users
+```sql
+EXIT;
+```
 
-Stores registered user information.
+### Step 8: Log in again and open the Admin Dashboard
 
-| Column | Description |
-|---|---|
-| id | Unique user ID |
-| email | User email (unique) |
-| password | Bcrypt-hashed password |
-| role | USER or ADMIN |
+Logging in again is required: the JWT contains the user’s role, so any
+token issued before the promotion still says `USER`. A fresh login issues
+a token with the `ADMIN` role.
 
-### Events
+1. Go to <http://localhost:5173/login> and log in with the same email and
+   password.
+2. Open <http://localhost:5173/admin>. The Admin Dashboard should now be
+   accessible, and the navbar shows an **Admin** link.
 
-Stores event information.
+> ⚠️ **Security warning:** never expose the MySQL root password, never
+> commit local credentials, and do not use this manual SQL procedure on a
+> deployed production account without proper authorization. Do not change
+> the public registration endpoint to let users choose their own role —
+> that would let anyone create an administrator.
 
-| Column | Description |
-|---|---|
-| id | Unique event ID |
-| eventCode | Unique event code |
-| name | Event name |
-| venue | Event location |
-| category | Event category |
-| dateTime | Event date and time |
-| ticketPrice | Price per ticket |
-| availableSeats | Remaining seats |
+## 5. Frontend installation
 
-### Bookings
+The frontend runs in a **second terminal** while the backend keeps running
+in the first one.
 
-Stores ticket booking information.
+### Step 1: Open a second terminal and go to `frontend/`
 
-| Column | Description |
-|---|---|
-| id | Unique booking ID |
-| userId | ID of the user who booked |
-| eventId | ID of the event |
-| tickets | Number of tickets booked |
-| totalPrice | Total booking price |
-| bookedAt | Booking date and time |
-| status | confirmed or cancelled |
+```bash
+cd frontend
+```
 
-### Database Relationships
+### Step 2: Install dependencies
+
+```bash
+npm install
+```
+
+### Step 3: Configure the frontend environment
+
+```bash
+cp .env.example .env.local
+```
+
+`frontend/.env.example` contains one variable:
+
+```ini
+VITE_API_BASE_URL=http://127.0.0.1:5001/api
+```
+
+It tells the app where the backend API lives. Keep the port in sync with
+your backend `PORT` (5001 in the example). Vite reads `.env.local` at
+startup, so restart `npm run dev` after changing it.
+
+### Step 4: Start the frontend
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:5173>. The backend must still be running — the
+frontend has no data of its own.
+
+### Step 5: Build and preview the production frontend
+
+```bash
+npm run build     # creates an optimized static build in frontend/dist/
+npm run preview   # serves that build locally for a final check
+```
+
+### Step 6: Understand CORS in simple terms
+
+Browsers stop pages from calling other origins (protocol + host + port)
+unless the server explicitly allows it. The frontend (`localhost:5173`)
+and the API (`127.0.0.1:5001`) are different origins, so the backend sends
+CORS headers listing which origins may call it:
+
+- Allowed by default: `http://localhost:5173` and
+  `http://127.0.0.1:5173` (the local Vite origins — note browsers treat
+  `localhost` and `127.0.0.1` as different origins, so both are listed).
+- Allowed methods: `GET, POST, PUT, DELETE, OPTIONS`; allowed headers:
+  `Content-Type` and `Authorization`.
+- `OPTIONS` preflight requests are answered by the CORS middleware before
+  routing, which is what makes authenticated browser calls (they carry an
+  `Authorization` header) work at all.
+- To allow a deployed frontend domain, set `CORS_ORIGINS` in
+  `backend/.env` to a comma-separated allowlist and restart the backend.
+  There is deliberately no wildcard (`*`) origin.
+- Tools like Postman and curl ignore CORS, which is why the API can work
+  in Postman while browser login fails when CORS is misconfigured — that
+  exact symptom is how a missing CORS setup was found during development.
+
+### How frontend authentication works
+
+- One shared Axios instance holds the API base URL. A request interceptor
+  attaches `Authorization: Bearer <token>` from storage on every call; a
+  response interceptor clears the session and redirects to `/login` on
+  `401` for regular API calls (auth-endpoint `401`s are handled inline to
+  avoid redirect loops).
+- `AuthContext` keeps `token`, `user`, and an `isLoading` flag. On a page
+  refresh it restores the saved token optimistically, then verifies it
+  with `GET /api/auth/me`: success refreshes the user/role from the
+  backend; a `401` clears the invalid session; transient network errors
+  keep it.
+- `ProtectedRoute` shows a restoring-session loader while verification
+  runs, sends guests to `/login` (remembering the intended page), and
+  sends non-admins away from `/admin` to `/dashboard`. This only controls
+  what the browser displays — the backend re-checks authentication and
+  roles on every API call.
+
+## 6. Database design and backend architecture
+
+### Tables
+
+**Users (`users`)** — `id` (PK, auto-increment), `email` (unique via a
+unique index), `password` (bcrypt hash, never plain text), `role`
+(`USER`/`ADMIN`, default `USER`).
+
+**Events (`events`)** — `id` (PK), `eventCode` (unique), `name`, `venue`,
+`category`, `dateTime`, `ticketPrice` (`DECIMAL(10,2)`), `availableSeats`.
+There is no image column; the frontend renders category-based visuals.
+
+**Bookings (`bookings`)** — `id` (PK), `userId` (FK → `users.id`),
+`eventId` (FK → `events.id`), `tickets`, `totalPrice` (`DECIMAL(10,2)`),
+`bookedAt` (`DATETIME(3)`), `status` (`confirmed`/`cancelled`, default
+`confirmed`). `totalPrice` is a **snapshot**: it is calculated from the
+ticket price at booking time and stored, so later price edits never
+rewrite what a past booking cost.
 
 ```mermaid
 erDiagram
-    USERS ||--o{ BOOKINGS : creates
-    EVENTS ||--o{ BOOKINGS : receives
-
-    USERS {
+    users ||--o{ bookings : "has many"
+    events ||--o{ bookings : "has many"
+    users {
         int id PK
         string email UK
         string password
         enum role
     }
-
-    EVENTS {
+    events {
         int id PK
         string eventCode UK
         string name
@@ -449,8 +515,7 @@ erDiagram
         decimal ticketPrice
         int availableSeats
     }
-
-    BOOKINGS {
+    bookings {
         int id PK
         int userId FK
         int eventId FK
@@ -461,579 +526,517 @@ erDiagram
     }
 ```
 
-### Important Database Rules
+Foreign keys use **`ON DELETE RESTRICT`** and **`ON UPDATE CASCADE`**:
+deleting a user or event that still has bookings is rejected by the
+database. That is intentional — bookings are historical records (who
+booked what, when, at what price), so event deletion returns HTTP 409
+instead of destroying or orphaning them. This matches the Sequelize
+associations in `backend/src/models/Booking.js` and is enforced
+identically by the migrations.
 
-- Every user has a unique email.
-- Every event has a unique event code.
-- A booking belongs to one user and one event.
-- Booking records preserve the original total price.
-- Foreign keys use `ON DELETE RESTRICT` and `ON UPDATE CASCADE`.
-- Events with existing bookings cannot be deleted, preventing the loss of booking history.
+### Backend architecture
 
----
-
-## ⚙️ Backend Architecture
-
-The backend follows a layered architecture to keep the code organized and maintainable.
+Requests flow through thin, single-purpose layers:
 
 ```text
-Client Request
-      |
-      v
-    Routes
-      |
-      v
-  Middleware
-(Authentication,
- Authorization,
-  Validation)
-      |
-      v
-  Controller
-      |
-      v
-   Service
-      |
-      v
- Repository
-      |
-      v
-    Model
-      |
-      v
-    MySQL
+Routes → Middleware → Controllers → Services → Repositories → Models → MySQL
 ```
 
-### What does each layer do?
+| Layer        | Files                          | Responsibility                                                                 |
+| ------------ | ------------------------------ | ------------------------------------------------------------------------------ |
+| Routes       | `src/routes/`                  | URLs, middleware wiring, Joi validation schemas                               |
+| Middleware   | `src/middleware/`              | JWT authentication, role authorization, request validation, centralized errors |
+| Controllers  | `src/controllers/`             | Parse HTTP input, call services, shape `{success, message, data}` responses   |
+| Services     | `src/services/`                | Business rules and transactions (booking, cancellation, conflicts)            |
+| Repositories | `src/repositories/`            | Sequelize queries only                                                        |
+| Models       | `src/models/`                  | Table definitions, validations, associations                                  |
+| Mappers      | `src/mappers/`                 | Convert records to public response fields (no passwords/internal columns)     |
 
-- **Routes:** Defines which API endpoint should handle a request.
-- **Middleware:** Checks authentication, permissions and request data.
-- **Controllers:** Receives requests and sends HTTP responses.
-- **Services:** Contains the actual business rules.
-- **Repositories:** Handles database queries.
-- **Models:** Defines database tables and relationships.
+For example, booking flows the same way end to end: the route attaches
+`authenticate` and Joi validation → the controller reads the verified user
+and ticket count → the service opens a transaction, locks the event row
+with `SELECT … FOR UPDATE`, re-reads availability, creates the booking
+with its price snapshot, and decrements seats → commit → `201` with the
+public booking. Registration forces role `USER` in the service layer so a
+client can never choose a role. Expected failures are thrown as
+`AppError(message, status)` and formatted centrally; unexpected errors
+become a generic `500` without leaking SQL details (in production).
 
-For example, when a user books tickets, the controller receives the request, the service checks availability and calculates the price, and the repository performs the database operations.
+## 7. Frontend architecture
 
-This separation makes the application easier to understand, test and maintain.
+React + Vite with React Router. State that matters is small and explicit:
 
----
+- **API modules** (`src/api/`): `axios.js` (shared instance + interceptors),
+  `auth.js`, `events.js`, `bookings.js` — each function maps to one backend
+  endpoint and unwraps `{success, message, data}`.
+- **Auth state** (`src/context/AuthContext.jsx`, `src/hooks/useAuth.js`,
+  `src/utils/tokenStorage.js`): token/user in `localStorage`, restored and
+  re-verified with `/auth/me` on load; logout clears both.
+- **Routing** (`src/routes/AppRoutes.jsx`): public pages, authenticated
+  pages behind `ProtectedRoute`, admin page behind
+  `ProtectedRoute roles=["ADMIN"]`. The layout shell
+  (`src/layouts/AppLayout.jsx`) provides the auth-aware `Navbar` and
+  `Footer` on every page.
 
-## 🔑 Authentication and Authorization
+| Route                     | Page                                  | Access        |
+| ------------------------- | ------------------------------------- | ------------- |
+| `/`                       | Landing (hero search, categories)     | Public        |
+| `/login`, `/register`     | Auth forms with validation + errors   | Public        |
+| `/events`                 | Discovery: grid + filters in the URL  | Public        |
+| `/events/:id`             | Event details + Book Tickets entry    | Public        |
+| `/dashboard`              | Stats, tabs: Overview / My Bookings / Upcoming Tickets, cancellation | JWT |
+| `/events/:id/book`        | Quantity selection + confirm booking  | JWT           |
+| `/booking/success/:id`    | Booking confirmation                  | JWT           |
+| `/admin`                  | Stats, event table, create/edit/delete/add-seats dialogs | ADMIN |
 
-The application uses JWT-based authentication.
+Pages consistently implement loading skeletons/spinners, empty states,
+and error panels with retry, and they display backend error messages
+rather than inventing their own. The interface is responsive (mobile
+menu, stacked forms/cards, scrollable admin table, bottom-sheet dialogs
+on small screens) using Tailwind CSS utilities and the theme defined in
+`frontend/src/index.css`, with Lucide icons.
 
-The authentication process works as follows:
+Available-seat numbers, prices, histories, and statistics always come
+from backend responses — the frontend never computes authoritative seat
+counts or booking state on its own (it only formats values and derives
+display groupings such as “upcoming” from returned bookings).
 
-1. A user registers with an email and password.
-2. The password is hashed using bcrypt before storing it.
-3. The user logs in with their credentials.
-4. The backend verifies the password and generates a JWT.
-5. The frontend stores the token.
-6. Axios attaches the token to protected API requests.
-7. The backend authentication middleware verifies the token.
-8. Authorization middleware checks whether the user has the required role.
+## 8. Complete API documentation
 
-The frontend also verifies an existing session using `GET /api/auth/me` when the application loads.
+Base URL examples below use `http://127.0.0.1:5001/api`. Success bodies use
+`{ "success": true, "message": "...", "data": { ... } }`; errors use
+`{ "success": false, "message": "..." }`.
 
-**Important:** All important permissions are checked by the backend. Frontend route protection is only an additional user-experience feature.
+### Authentication
 
----
-
-## 📡 API Documentation
-
-Base URL:
-
-```text
-http://127.0.0.1:5001/api
-```
-
-Authenticated requests require:
-
-```http
-Authorization: Bearer YOUR_JWT_TOKEN
-```
-
-### Authentication APIs
-
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| POST | `/auth/register` | Public | Register a user |
-| POST | `/auth/login` | Public | Login and receive JWT |
-| GET | `/auth/me` | Authenticated | Get current user |
-
-### Event APIs
-
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| POST | `/events` | ADMIN | Create an event |
-| GET | `/events` | Public | Get all events |
-| GET | `/events/search` | Public | Search and filter events |
-| GET | `/events/:id` | Public | Get event details |
-| PUT | `/events/:id` | ADMIN | Update an event |
-| DELETE | `/events/:id` | ADMIN | Delete an event |
-| POST | `/events/:id/add-seats` | ADMIN | Add available seats |
-
-### Booking APIs
-
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| POST | `/events/:id/book` | Authenticated | Book tickets |
-| GET | `/bookings/me` | Authenticated | Get personal booking history |
-| POST | `/bookings/:id/cancel` | Booking owner | Cancel a booking |
-
-### Health API
-
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| GET | `/health` | Public | Check backend status |
-
-### Example: Register
-
-```http
-POST /api/auth/register
-```
-
-Request:
+**`POST /api/auth/register`** — public. Creates a `USER` account.
 
 ```json
-{
-  "email": "user@example.com",
-  "password": "Password123"
-}
+{ "email": "user@example.com", "password": "Password123" }
 ```
 
-### Example: Login
+→ `201` `{ "success": true, "message": "User registered successfully", "data": { "user": { "id": 1, "email": "user@example.com", "role": "USER" } } }`.
+Errors: `400` invalid email/weak password, `409` “Email is already registered”.
 
-```http
-POST /api/auth/login
-```
-
-Request:
+**`POST /api/auth/login`** — public.
 
 ```json
-{
-  "email": "user@example.com",
-  "password": "Password123"
-}
+{ "email": "user@example.com", "password": "Password123" }
 ```
 
-### Example: Create Event
+→ `200` `{ "success": true, "message": "Login successful", "data": { "token": "<JWT>", "user": { "id": 1, "email": "user@example.com", "role": "USER" } } }`.
+Errors: `400` invalid input, `401` “Invalid email or password”.
 
-```http
-POST /api/events
-```
+**`GET /api/auth/me`** — JWT required (`Authorization: Bearer <token>`).
+→ `200` `{ "success": true, "message": "Current user retrieved successfully", "data": { "user": { ... } } }`.
+Errors: `401` missing/invalid token.
 
-Requires ADMIN authentication.
+### Events
 
-Request:
+Public event object: `id, eventCode, name, venue, category, dateTime,
+ticketPrice, availableSeats`.
 
-```json
-{
-  "eventCode": "EVT-2026-001",
-  "name": "Stack Summit",
-  "venue": "Bhrikutimandap",
-  "category": "conference",
-  "dateTime": "2026-12-20T00:00:00Z",
-  "ticketPrice": 49.99,
-  "availableSeats": 120
-}
-```
+**`POST /api/events`** — ADMIN. Body (all required): `eventCode`, `name`,
+`venue`, `category`, `dateTime` (future ISO), `ticketPrice` (positive),
+`availableSeats` (positive integer).
+→ `201` with `data.event`. Errors: `400` validation, `401`/`403` auth,
+`409` “Event code already exists”.
 
-### Example: Book Tickets
+**`GET /api/events`** — public. → `200` with `data.events` (possibly empty).
 
-```http
-POST /api/events/1/book
-```
+**`GET /api/events/search`** — public. Query params: `name`, `venue`
+(partial, case-insensitive), `category` (exact), `startDate`, `endDate`
+(inclusive ISO dates), `minPrice`, `maxPrice` (inclusive, 0 allowed).
+Filters combine with AND. → `200` with `data.events` (empty array when
+nothing matches). Errors: `400` for invalid dates/numbers, negative
+prices, `startDate` after `endDate`, or `minPrice` above `maxPrice`.
+Example: `GET /api/events/search?name=java&category=conference&minPrice=20&maxPrice=100`.
 
-Requires authentication.
+**`GET /api/events/:id`** — public. → `200` with `data.event`.
+Errors: `400` invalid id, `404` “Event not found”.
 
-Request:
+**`PUT /api/events/:id`** — ADMIN. Partial update: any subset of the create
+fields (at least one). → `200` with the updated `data.event`.
+Errors: `400` (including a past `dateTime`), `401`/`403`, `404`,
+`409` duplicate `eventCode`.
 
-```json
-{
-  "tickets": 2
-}
-```
+**`DELETE /api/events/:id`** — ADMIN.
+→ `200` `{ "success": true, "message": "Event deleted successfully" }`.
+Errors: `404` missing event; **`409` “Cannot delete this event because
+existing bookings are associated with it.”** when bookings exist (the
+event and bookings are left untouched).
 
-### Example: Cancel Booking
+**`POST /api/events/:id/add-seats`** — ADMIN. Body: `{ "seats": 50 }`
+(positive integer). Seats are **added** to the current count atomically.
+→ `200` with the updated `data.event`. Errors: `400` invalid seats,
+`401`/`403`, `404`.
 
-```http
-POST /api/bookings/1/cancel
-```
+### Bookings
 
-Requires the booking owner's authentication.
+Public booking object: `id, tickets, totalPrice, bookedAt, status, event`
+(`event` is the public event, already reflecting post-booking seats).
 
-The backend restores the cancelled ticket quantity to the event's available seats.
+**`POST /api/events/:id/book`** — JWT required. Body: `{ "tickets": 2 }`.
+→ `201` `{ "success": true, "message": "Tickets booked successfully", "data": { "booking": { ... } } }`.
+Errors: `400` invalid quantity / “Event is sold out” / “Not enough available
+seats” / “Event has already started”, `401`, `404` event not found.
 
-### Common HTTP Status Codes
+**`GET /api/bookings/me`** — JWT required. Returns only the caller’s
+bookings (confirmed and cancelled) with event details; any client-supplied
+user id is ignored. → `200` with `data.bookings` (empty array when none).
 
-| Status | Meaning |
-|---|---|
-| 200 | Request successful |
-| 201 | Resource created |
-| 400 | Invalid request |
-| 401 | Authentication required or invalid token |
-| 403 | Permission denied |
-| 404 | Resource not found |
-| 409 | Duplicate or conflicting operation |
+**`POST /api/bookings/:id/cancel`** — JWT, booking owner only.
+→ `200` `{ "success": true, "message": "Booking cancelled successfully", "data": { "booking": { ...status: "cancelled"... } } }`;
+seats are restored in the same transaction and the record stays in history.
+Errors: `400` “Booking is already cancelled” / “Event has already started”,
+`401`, `403` not the owner, `404` booking not found.
 
----
+**`GET /api/health`** — public. → `200` `{ "success": true, "message": "Event Ticket Booking API is running" }`.
 
-## 🎫 How Ticket Booking Works
+Status-code guide: `400` bad input/business rule, `401` unauthenticated,
+`403` authenticated but not allowed, `404` not found, `409` conflict
+(duplicates, booking-protected deletion).
 
-The booking process follows these steps:
+## 9. Booking workflow
 
-1. The user opens the event discovery page.
-2. The user selects an event.
-3. The event details page displays its information.
-4. The user chooses the number of tickets.
-5. The application calculates the total price.
-6. The user confirms the booking.
-7. The backend checks available seats.
-8. The backend creates the booking inside a database transaction.
-9. Available seats are reduced.
-10. The user receives a booking confirmation.
+1. The user discovers an event on the landing page or `/events` (searching
+   and filtering on the backend), then opens its details page.
+2. On the booking page they choose a ticket quantity (minimum 1, maximum =
+   available seats) and review the live total (`ticketPrice × tickets`).
+3. Confirming posts to `POST /api/events/:id/book`. Inside one MySQL
+   transaction the backend locks the event row, re-checks existence,
+   future start, and availability, stores the booking with its
+   **price snapshot**, decreases `availableSeats`, and commits.
+4. The confirmation page shows the returned booking (id, event, tickets,
+   total, booked-at, status). Refreshing it re-fetches the user’s bookings
+   and finds this one again.
+5. The booking appears in the dashboard history and, while the event is
+   upcoming, in Upcoming Tickets.
+6. Cancelling (owner-only, before start, confirmed only) flips the status
+   to `cancelled` and restores the seats atomically; the booking remains
+   in history. Cancelling twice, cancelling after start, sold-out and
+   insufficient-seat bookings are all rejected with clear `400`s, and
+   concurrent requests cannot oversell an event or double-restore seats.
 
-The backend uses database transactions and row locking to prevent multiple users from booking more tickets than are available.
+No payment gateway is integrated: confirming a booking reserves seats
+immediately and no money moves.
 
-The original booking price is saved as a snapshot, so changing the event price later does not change previous bookings.
+## 10. Testing
 
-### Cancellation
+### How the backend tests are organised
 
-Users can cancel their own eligible bookings before the event starts.
+- **Framework:** Jest + Supertest (`backend/package.json`: `npm test`
+  runs `jest --runInBand`, so suites execute sequentially against one
+  database).
+- **Test database safety:** every integration suite first requires
+  `tests/helpers/testDatabase.js`, which points `DB_NAME` at
+  `DB_TEST_NAME` and refuses to run unless the name ends in `_test`.
+  Suites clean up with scoped deletes (bookings before parent rows) and
+  never use force-sync, drops, or truncation. Tests therefore run only
+  against `event_booking_test`, never the production database.
+- **Schema preparation:** the test schema is created/kept in step by the
+  same migrations (`npm run db:migrate:test`); suites also call plain
+  `sync()` as a no-op safety net on existing tables. Foreign-key
+  behaviour in tests requires the app user to hold `REFERENCES` on the
+  test database (see Backend setup, Step 6).
+- **Coverage:** auth (register/login/me), authentication and authorization
+  middleware, event model rules, event CRUD, search/filtering, add-seats
+  (including concurrency), booking (validation, availability, price
+  snapshots, concurrent oversell protection, rollback behaviour),
+  history isolation, cancellation (ownership, double-cancel, seat
+  restoration, concurrent cancels), booking-safe deletion (409), CORS
+  (origins + preflight), health, validation middleware, and centralized
+  error handling.
 
-When a booking is cancelled:
-
-- Its status changes to `cancelled`.
-- The booking record remains in the database.
-- Available seats are restored.
-- The same booking cannot be cancelled twice.
-
----
-
-## 🖥️ Frontend Application
-
-The frontend is a React single-page application built with Vite.
-
-### Public Pages
-
-- Landing page
-- Login and registration
-- Event discovery
-- Event search and filtering
-- Event details
-
-### User Pages
-
-- Ticket booking
-- Booking confirmation
-- User dashboard
-- Booking history
-- Upcoming tickets
-- Booking cancellation
-
-### Admin Pages
-
-- Admin dashboard
-- Event statistics
-- Event creation
-- Event editing
-- Event deletion
-- Add available seats
-
-### Frontend Architecture
-
-- React Router handles navigation.
-- AuthContext manages login state and user information.
-- Axios handles backend communication.
-- ProtectedRoute controls access to user and admin pages.
-- Reusable components keep the interface consistent.
-- Tailwind CSS handles responsive styling.
-- Lucide React provides icons.
-
-The interface includes loading indicators, empty states, validation messages and error handling.
-
----
-
-## 🧪 Testing
-
-The backend uses Jest and Supertest for automated testing.
-
-The test suite covers:
-
-- User registration and login.
-- Authentication and authorization.
-- Event creation, reading, updating and deletion.
-- Event search and filtering.
-- Adding available seats.
-- Ticket booking.
-- Booking history.
-- Ticket cancellation.
-- Concurrent booking and cancellation.
-- CORS and request validation.
-
-### Run Backend Tests
-
-Open a terminal and enter:
+### Run the tests
 
 ```bash
+docker compose up -d            # from the repository root: start MySQL
 cd backend
+npm install                     # first time only
+npm run db:migrate:test         # prepare event_booking_test via migrations
+npm run db:migrate:status:test  # optional: confirm test migrations are up
+npm test                        # full suite (299 tests)
+npm test 2>&1 | tee test-report.txt   # macOS/Linux: also save the output
 ```
 
-Prepare the test database schema if necessary:
+`test-report.txt` is created in `backend/`; the summary (`Test Suites:` /
+`Tests:` lines near the end) is the result to quote.
 
-```bash
-npm run db:migrate:test
-```
+> ⚠️ Never run `npm test` against `event_booking`, and never point
+> `DB_TEST_NAME` at a non-test database. The helper exists precisely to
+> make that mistake impossible.
 
-Run all tests:
+### Actual results from the latest verification run
 
-```bash
-npm test
-```
-
-Tests use `event_booking_test`, not the production `event_booking` database.
-
-The test database is guarded by a helper that prevents accidental execution against the production database.
-
-### Frontend Build Verification
-
-Open another terminal:
-
-```bash
-cd frontend
-npm install
-npm run build
-```
-
-The build output is generated inside `frontend/dist/`.
-
-### Previous Verification Results
-
-At the last completed project audit:
-
-- Backend: 299 tests passed across 23 suites.
-- Frontend: Production build completed successfully.
-- End-to-end API workflow checks: 28/28 passed against the test backend.
-
-These are the previous verification results, not a claim that the tests have been rerun after every subsequent documentation change.
-
----
-
-## 🔧 Environment Variables
-
-### Backend
-
-Configure these inside `backend/.env`.
-
-| Variable | Purpose |
-|---|---|
-| PORT | Backend server port |
-| NODE_ENV | Application environment |
-| DB_HOST | MySQL host |
-| DB_PORT | MySQL port |
-| DB_NAME | Primary database name |
-| DB_USER | MySQL username |
-| DB_PASSWORD | MySQL password |
-| DB_TEST_NAME | Test database name |
-| JWT_SECRET | Secret used to sign JWTs |
-| JWT_EXPIRES_IN | JWT expiration time |
-| CORS_ORIGINS | Allowed frontend origins |
-
-### Frontend
-
-Configure this inside `frontend/.env.local`.
-
-| Variable | Purpose |
-|---|---|
-| VITE_API_BASE_URL | Backend API base URL |
-
-Example:
-
-```env
-VITE_API_BASE_URL=http://127.0.0.1:5001/api
-```
-
-The `.env.example` files contain example configurations. Create your own environment files before running the application.
-
-Never commit actual credentials or secrets.
-
----
-
-## 🛠️ Database Migration Commands
-
-Run these commands from the `backend/` directory.
-
-| Command | Purpose |
-|---|---|
-| `npm run db:migrate` | Apply pending migrations |
-| `npm run db:migrate:status` | Check migration status |
-| `npm run db:migrate:undo` | Undo the latest migration |
-| `npm run db:migrate:test` | Apply test database migrations |
-| `npm run db:migrate:status:test` | Check test migration status |
-| `npm run db:migrate:undo:test` | Undo the latest test migration |
-
-The migration system tracks completed migrations using the `SequelizeMeta` table.
-
----
-
-## ❓ Troubleshooting
-
-| Problem | Possible Solution |
-|---|---|
-| MySQL connection refused | Check that MySQL or Docker is running and the port is correct. |
-| Database does not exist | Check `DB_NAME` and create the database before migration. |
-| Migration fails | Check database permissions and connection settings. |
-| JWT secret missing | Configure `JWT_SECRET` in backend `.env`. |
-| CORS error | Check that the frontend origin is included in `CORS_ORIGINS`. |
-| Frontend cannot reach backend | Confirm that the backend is running on port 5001 and check `VITE_API_BASE_URL`. |
-| Port already in use | Stop the existing process or configure another port. |
-| 401 Unauthorized | Log in again and verify the JWT. |
-| 403 Forbidden | Check the account role and resource ownership. |
-| 409 when deleting event | The event has existing bookings and cannot be deleted. |
-
----
-
-## 📸 Screenshots
-
-Screenshots of the application will be added here for the final assessment submission.
-
-Create the following directory:
+Run at the time of writing this README (fresh execution, test database):
 
 ```text
-docs/
-└── screenshots/
+Test Suites: 23 passed, 23 total
+Tests:       299 passed, 299 total
+Time:        ~17s
 ```
 
-Suggested screenshots:
+Frontend build (same run):
 
-| Screenshot | Suggested filename |
-|---|---|
-| Landing Page | `home.png` |
-| Registration | `register.png` |
-| Login | `login.png` |
-| Event Discovery | `events.png` |
-| Event Search | `event-search.png` |
-| Event Details | `event-details.png` |
-| Ticket Booking | `booking.png` |
-| Booking Confirmation | `booking-success.png` |
-| User Dashboard | `user-dashboard.png` |
-| Booking History | `booking-history.png` |
-| Upcoming Tickets | `upcoming-tickets.png` |
-| Cancellation Dialog | `cancel-booking.png` |
-| Admin Dashboard | `admin-dashboard.png` |
-| Create Event | `create-event.png` |
-| Edit Event | `edit-event.png` |
-| Add Seats | `add-seats.png` |
-| Delete Confirmation | `delete-event.png` |
+```text
+npm run build  ✓ 2316 modules transformed, production bundle created
+```
 
-Only add screenshots after capturing the actual application. Do not use placeholder or generated screenshots as proof of implemented functionality.
+Scripted end-to-end workflow checks (user journey, admin journey, and
+security probes against the test backend — kept separate from the Jest
+counts above) also passed 28/28 during the final audit. Visual browser
+verification of the frontend was done manually by the developer during
+development; automated UI tests are not configured in this project.
 
----
+## 11. Environment variables
 
-## 🤖 My AI Usage
+### Backend (`backend/.env`)
 
-AI tools were part of my development process, but I used them as assistants rather than relying on them to build the entire project without understanding the code.
+| Variable       | Required | Purpose                                             |
+| -------------- | -------- | --------------------------------------------------- |
+| `PORT`         | No       | API listen port (example `5001`; server default 5000) |
+| `NODE_ENV`     | No       | `production` hides internal error details           |
+| `DB_HOST`      | Yes      | MySQL host                                          |
+| `DB_PORT`      | Yes      | MySQL port on your machine (Compose: `3307`)        |
+| `DB_NAME`      | Yes      | Application database (`event_booking`)              |
+| `DB_TEST_NAME` | Yes      | Test database (`event_booking_test`, must end `_test`) |
+| `DB_USER`      | Yes      | MySQL user                                          |
+| `DB_PASSWORD`  | Yes      | MySQL user password (match root `.env` for Compose) |
+| `JWT_SECRET`   | Yes      | Token signing secret — generate your own, never commit |
+| `JWT_EXPIRES_IN` | No     | Token lifetime (example `1h`)                       |
+| `CORS_ORIGINS` | No       | Comma-separated allowed browser origins             |
 
-### 1. AI Tools I Used
+### Repository root (`.env`, used only by Docker Compose)
 
-**ChatGPT**
+| Variable          | Required | Purpose                              |
+| ----------------- | -------- | ------------------------------------ |
+| `DB_ROOT_PASSWORD`| Yes (Docker) | MySQL root password for the Compose container |
+| `DB_PASSWORD`     | Yes (Docker) | App user password; must match `backend/.env` |
 
-I used ChatGPT mainly for learning, planning and technical guidance.
+### Frontend (`frontend/.env.local`)
 
-Some examples:
+| Variable            | Required | Purpose                          |
+| ------------------- | -------- | -------------------------------- |
+| `VITE_API_BASE_URL` | No       | Backend API base URL (falls back to `http://127.0.0.1:5001/api`) |
 
-- Understanding backend architecture and how different layers communicate.
-- Learning about JWT authentication, middleware, database relationships and transactions.
-- Understanding Test-Driven Development.
-- Planning feature implementation and breaking larger tasks into smaller steps.
-- Understanding errors and debugging problems during development.
-- Preparing prompts and reviewing technical decisions.
+## 12. Troubleshooting
 
-**OpenCode**
+- **MySQL connection refused** — MySQL is not running, or `DB_HOST`/`DB_PORT`
+  point elsewhere. With Compose, run `docker ps` and `docker compose up -d`
+  from the repository root; remember the host port is `3307`, not `3306`.
+- **Database does not exist** — Compose creates `event_booking`
+  automatically. Still missing? Create it, and create `event_booking_test`
+  for tests (Backend setup Step 6). Check `DB_NAME` spelling in `.env`.
+- **Migration errors** — check `npm run db:migrate:status` first. If a
+  table already exists from a manual experiment, inspect it before doing
+  anything destructive; do not drop production tables to “fix” a migration.
+- **JWT secret missing** — login fails and protected routes reject tokens.
+  Set a real `JWT_SECRET` in `backend/.env` and restart the backend. (If
+  the secret changes, previously issued tokens stop validating — users
+  just log in again.)
+- **CORS errors in the browser** — the page origin is not allowlisted.
+  Local Vite origins are allowed by default; for anything else set
+  `CORS_ORIGINS` in `backend/.env` (comma-separated, exact origins) and
+  restart. Remember `localhost` ≠ `127.0.0.1` to a browser.
+- **Frontend cannot reach the backend** — backend not running, wrong port
+  in `VITE_API_BASE_URL`, or Vite started before `.env.local` existed.
+  Restart both servers after env changes.
+- **Port already in use** — another process holds `5001` or `5173`. Stop
+  it, or change `PORT` (backend, plus `VITE_API_BASE_URL`/`CORS_ORIGINS`)
+  or accept Vite’s next free port and add that origin to `CORS_ORIGINS`.
+- **401 Unauthorized** — missing/expired/invalid token. Log in again;
+  check the frontend is calling the same backend that issued the token.
+- **403 Forbidden** — logged in, but the role or ownership is wrong (admin
+  endpoints, or cancelling someone else’s booking).
+- **409 Conflict on event deletion** — expected when bookings exist
+  (including cancelled ones). The event is protected by design; see the
+  Admin account setup section for how accounts are managed.
+- **`npm install` problems** — remove `node_modules` (and
+  `package-lock.json` if it is corrupted) in the affected folder and run
+  `npm install` again with a current Node LTS.
 
-I used OpenCode as an AI-assisted coding tool during implementation.
+## 13. Screenshots
 
-Some examples:
+Captured screenshots live in `docs/screenshots/`:
 
-- Exploring the existing project structure before making changes.
-- Writing tests before implementing new features.
-- Implementing backend APIs and frontend components.
-- Refactoring code while keeping the existing architecture.
-- Debugging issues and reviewing test results.
-- Updating project documentation.
+### Landing page
 
-### 2. How I Used AI During Development
+![Landing page](docs/screenshots/home.png)
 
-I followed a step-by-step development process rather than asking AI to generate the entire application at once.
+### Registration
 
-For backend development, I followed the RED → GREEN → REFACTOR approach:
+![Registration page](docs/screenshots/register.png)
 
-1. **RED:** First, I asked the coding agent to write tests for the feature and verify that they failed for the expected reason.
-2. **GREEN:** After reviewing the tests, I approved implementation of the minimum code needed to make them pass.
-3. **REFACTOR:** Once the tests passed, I reviewed the implementation and checked whether the code could be improved without breaking existing functionality.
+### Login
 
-I followed the same staged approach for the frontend, implementing authentication, event discovery, ticket booking, the user dashboard and the admin dashboard separately.
+![Login page](docs/screenshots/login.png)
 
-I also used ChatGPT to understand concepts behind the implementation instead of simply copying code without understanding it.
+### Booking confirmation
 
-### 3. How AI Impacted My Workflow
+![Booking confirmation](docs/screenshots/booking-success.png)
 
-AI helped me save time on repetitive tasks, understand unfamiliar technologies and explore possible solutions more quickly.
+### User dashboard
 
-One of the biggest benefits was test coverage. AI helped identify edge cases that are easy to overlook, such as:
+![User dashboard](docs/screenshots/user-dashboard.png)
 
-- Two users attempting to book the last available seats.
-- Cancelling the same booking more than once.
-- Preventing users from accessing admin functionality.
-- Handling duplicate event codes.
-- Preventing deletion of events with existing bookings.
-- Handling invalid or expired authentication tokens.
+### Admin dashboard
 
-It also helped me understand and resolve integration issues between the frontend and backend.
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
 
-However, AI-generated code was not automatically accepted. I reviewed the proposed changes, checked the tests, made decisions about implementation and verified the results before moving to the next stage.
+### Still to capture
 
-### 4. My Reflection
+Add these files to `docs/screenshots/` and replace each line below with a
+normal image link (for example
+`![Event discovery](docs/screenshots/event-discovery.png)`):
 
-Working with AI tools changed how I approached development.
+- [ ] Event discovery page → `docs/screenshots/event-discovery.png`
+- [ ] Event search/filter in use → `docs/screenshots/event-search-filter.png`
+- [ ] Event details page → `docs/screenshots/event-details.png`
+- [ ] Ticket booking page → `docs/screenshots/ticket-booking.png`
+- [ ] Booking history tab → `docs/screenshots/booking-history.png`
+- [ ] Upcoming tickets tab → `docs/screenshots/upcoming-tickets.png`
+- [ ] Cancellation dialog → `docs/screenshots/cancellation-dialog.png`
+- [ ] Create event dialog → `docs/screenshots/create-event.png`
+- [ ] Edit event dialog → `docs/screenshots/edit-event.png`
+- [ ] Add seats dialog → `docs/screenshots/add-seats.png`
+- [ ] Delete event confirmation → `docs/screenshots/delete-event.png`
 
-Earlier, I mainly focused on writing code and making the feature work. During this project, I learned to spend more time understanding requirements, thinking about edge cases, writing tests and checking whether the implementation was actually reliable.
+## 14. My AI usage and development process
 
-I also learned that getting working code is only one part of software development. Understanding why the code works, how different parts communicate and what can go wrong is equally important.
+*This section is the mandatory “My AI Usage” documentation for the
+assessment, written to describe honestly how AI tools were used.*
 
-My biggest takeaway is that AI is most useful when I understand the problem myself and use it to improve my thinking and productivity. It should support my development process, not replace my understanding or responsibility for the code.
+### How I approached the work
 
-### 5. AI Conversation History
+I did not give an AI one giant prompt and ask for the whole application.
+That would have produced code I could not explain or debug. Instead, I
+broke the project into small features, planned each one, and used AI at
+specific stages. Two tools had different jobs:
 
-The assessment also requires documenting AI usage.
+- **ChatGPT** — understanding the assignment, breaking requirements into
+  tasks, learning unfamiliar concepts in simple language, debugging
+  guidance, preparing prompts and documentation. A learning companion,
+  not just a code generator.
+- **OpenCode** — working inside this repository: inspecting the existing
+  code, writing tests first, implementing features in the existing
+  layers, refactoring, and running verification (tests and builds).
 
-The relevant AI prompts and conversation history will be exported and organized inside the `prompts/` directory as part of the final submission.
+My own judgment stayed in charge throughout: I decided the build order,
+reviewed proposed contracts (status codes, messages, database policies),
+approved each stage before the next began, tested manually (including
+through Postman), and performed every Git commit myself.
 
-Sensitive information such as database passwords, API secrets and authentication tokens must be removed before sharing conversation history.
+### How I structured my prompts
 
----
+Prompt quality mattered a lot. For OpenCode tasks I usually included:
+what already exists (context), exactly what to build (objective),
+expected behaviour and edge cases (requirements), which existing layers
+to reuse (architecture), expected test coverage (testing), what must not
+be touched — production database, existing tests, migrations
+(safety/constraints) — which tests/builds to run (verification), a clear
+completion report (reporting), and a hard stop: *do not commit; wait for
+my approval*. Repeated instructions such as “inspect first”, “reuse the
+existing architecture”, “do not weaken tests”, “test database only”, and
+“suggest commits but never execute Git” appear in most of my prompts
+because each one prevented a real class of mistakes.
 
-## 🚧 Future Improvements
+### Test-driven development with the AI
 
-Some features that could be added in future versions:
+Backend features followed RED → GREEN → REFACTOR, and I reviewed each
+RED report — the failing tests — before approving implementation. The
+tests pinned down behaviour first (for example: concurrent bookings must
+not oversell; cancellation must restore seats exactly once; deleting an
+event with bookings must return the exact 409 message). In GREEN, the
+AI implemented the minimum that passed; in REFACTOR we cleaned up while
+keeping the suite green. The full stored workflow lives in
+`.opencode/skills/tdd-workflow/SKILL.md`.
 
-- Integration with a real payment gateway.
-- Event image uploads and image galleries.
-- Email booking confirmations and reminders.
-- Pagination for large event catalogs.
-- Cloud deployment.
-- Improved analytics for administrators.
+### Agent Skills: what really exists vs what is planned
 
-These are possible future improvements and are not claimed as existing features.
+To be accurate:
 
----
+- **Actually created and used:** the `tdd-workflow` skill
+  (`.opencode/skills/tdd-workflow/SKILL.md`), plus a read-only
+  `backend-reviewer` agent and a `suggest-commit` command template in
+  `.opencode/`. These encode the repeated instructions above so sessions
+  start consistently.
+- **Designed/planned, not yet created as files:** a fuller backend-TDD
+  skill, an API-development skill (routes/controllers/services/Joi/auth
+  conventions), a frontend-development skill (components, API integration,
+  states, build gate), and a code-review skill (security, duplication,
+  coverage, database safety). I describe them here as plans, not as
+  completed artifacts.
 
-## 📄 License
+Reusable skills save repetition and make outputs more consistent,
+especially the safety rules (test database only, no force-syncs, no
+auto-commits) that must never be forgotten once.
 
-No license has been specified for this project yet.
+### Challenges where AI helped me learn and fix
 
----
+- **CORS:** the API worked in Postman but login failed in the browser.
+  Understanding preflight rules led us to the real cause — the `cors`
+  package was installed but never mounted — fixed with an allowlist,
+  tests, and live verification.
+- **Booking concurrency:** understanding *why* seats must be re-read
+  after taking a row lock (not before) was the key insight; a dedicated
+  concurrency test proved the behaviour.
+- **Foreign keys:** why the test database user needed the `REFERENCES`
+  privilege, and why `ON DELETE RESTRICT` protects booking history.
+- **Session handling on the frontend:** restoring login state after a
+  refresh by verifying the saved JWT with `/auth/me`, and handling `401`s
+  without redirect loops.
 
-**Built as a full-stack development project to practice backend engineering, frontend development, database design, API integration, authentication and reliable software testing.**
+### How I verified AI-generated work
+
+I did not accept output because it looked right. For each stage I
+reviewed the diff, ran the targeted tests, then the full backend suite
+(**299 tests passing** at the final audit), ran the frontend production
+build, checked that tests only ever touched `event_booking_test`
+(and that production row counts were unchanged), probed security
+behaviour deliberately (forged user ids, role injection at registration,
+invalid tokens, other users’ bookings), and kept separate what was
+automatically verified from what I checked manually in the browser and
+Postman. A rule I kept throughout: never weaken a test to make it pass —
+fix the implementation or consciously change the contract.
+
+### My reflection
+
+AI tools made this project faster and helped me learn as I built, in
+areas I was still unfamiliar with. But they did not remove the need to
+understand the system. I still had to decide what should happen, spot
+the dangerous edge cases, review the changes, and take responsibility
+for approving them. The most useful habit I developed was asking “why”
+until I could explain the answer myself — about transactions, foreign
+keys, tokens, CORS, and session state alike. A fuller write-up of this
+process is available in
+[`Tixora_AI_Usage_and_Development_Workflow.md`](Tixora_AI_Usage_and_Development_Workflow.md),
+and the original OpenCode conversation export is preserved in
+[`prompts/opencode/`](prompts/opencode/) in this repository, as the
+assessment requires.
+
+## 15. Future improvements
+
+Not implemented yet — ideas for after this submission:
+
+- Payment gateway integration (booking currently reserves seats with no
+  payment step)
+- Event image uploads (cards currently use category visuals)
+- Pagination for very large event lists
+- Email booking confirmations and reminders
+- Password reset flow
+- Automated frontend tests (component/E2E)
+- Deployment to a cloud platform with managed MySQL
+
+
+## 16. Contribution and license
+
+Contributions are welcome in the spirit of this exercise: keep changes
+small, follow the existing layered architecture, add or update tests with
+behaviour changes, and run the backend suite and frontend build before
+submitting.
+
+There is currently **no `LICENSE` file** in this repository, so no license
+is granted by default and all rights remain with the author. If you want
+to reuse this code, add a license (for example MIT) or ask the author
+first.
