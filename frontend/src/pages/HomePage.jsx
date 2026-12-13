@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   CalendarDays,
@@ -13,10 +14,10 @@ import {
 } from "lucide-react";
 
 const categories = [
-  { name: "Concerts", icon: Music4, hint: "Live music & festivals" },
-  { name: "Conferences", icon: Mic2, hint: "Summits & meetups" },
-  { name: "Sports", icon: Trophy, hint: "Matches & tournaments" },
-  { name: "Theatre", icon: Drama, hint: "Plays & performances" },
+  { name: "Concerts", value: "concert", icon: Music4, hint: "Live music & festivals" },
+  { name: "Conferences", value: "conference", icon: Mic2, hint: "Summits & meetups" },
+  { name: "Sports", value: "sports", icon: Trophy, hint: "Matches & tournaments" },
+  { name: "Theatre", value: "theatre", icon: Drama, hint: "Plays & performances" },
 ];
 
 const steps = [
@@ -38,6 +39,14 @@ const steps = [
 ];
 
 export default function HomePage() {
+  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const term = searchTerm.trim();
+    navigate(term ? `/events?name=${encodeURIComponent(term)}` : "/events");
+  };
   return (
     <>
       {/* Hero */}
@@ -65,7 +74,7 @@ export default function HomePage() {
 
           <form
             className="mt-8 flex max-w-xl flex-col gap-3 sm:flex-row"
-            onSubmit={(event) => event.preventDefault()}
+            onSubmit={handleSearch}
           >
             <label className="relative flex-1">
               <span className="sr-only">Search events</span>
@@ -73,6 +82,8 @@ export default function HomePage() {
               <input
                 type="search"
                 placeholder="Search events, venues, categories…"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
                 className="h-13 w-full rounded-full border border-white/15 bg-white/95 pr-4 pl-12 text-sm text-ink-900 shadow-lg placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-400"
               />
             </label>
@@ -116,10 +127,10 @@ export default function HomePage() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map(({ name, icon: Icon, hint }) => (
+          {categories.map(({ name, value, icon: Icon, hint }) => (
             <Link
               key={name}
-              to="/register"
+              to={`/events?category=${value}`}
               className="group rounded-2xl border border-ink-200/80 bg-white p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition-colors group-hover:bg-brand-600 group-hover:text-white">

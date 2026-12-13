@@ -36,6 +36,9 @@ export default function Navbar() {
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
           <NavLink to="/" end className={navLinkClass}>
+            Home
+          </NavLink>
+          <NavLink to="/events" className={navLinkClass}>
             Discover
           </NavLink>
           {isLoading ? (
@@ -94,6 +97,9 @@ export default function Navbar() {
         >
           <div className="flex flex-col gap-1" onClick={() => setMenuOpen(false)}>
             <NavLink to="/" end className={navLinkClass}>
+              Home
+            </NavLink>
+            <NavLink to="/events" className={navLinkClass}>
               Discover
             </NavLink>
             {isLoading ? (

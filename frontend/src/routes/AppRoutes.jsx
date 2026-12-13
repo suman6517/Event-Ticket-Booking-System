@@ -6,6 +6,9 @@ import HomePage from "../pages/HomePage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import UserDashboardPage from "../pages/user/UserDashboardPage";
+import EventsPage from "../pages/user/EventsPage";
+import EventDetailsPage from "../pages/user/EventDetailsPage";
+import BookTicketsPage from "../pages/user/BookTicketsPage";
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
 
 export default function AppRoutes() {
@@ -16,8 +19,12 @@ export default function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/events/:id" element={<EventDetailsPage />} />
+
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<UserDashboardPage />} />
+          <Route path="/events/:id/book" element={<BookTicketsPage />} />
         </Route>
 
         <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
