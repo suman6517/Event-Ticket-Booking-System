@@ -10,6 +10,8 @@ const {
   create,
   update,
   remove,
+  search,
+  addSeats,
 } = require("../controllers/event.controller");
 
 // stripUnknown prevents clients from supplying fields such as id.
@@ -44,9 +46,30 @@ const eventIdSchema = Joi.object({
   id: Joi.number().integer().positive().required(),
 });
 
+const addSeatsSchema = Joi.object({
+  seats: Joi.number().integer().positive().max(2147483647).required(),
+});
+
+const searchQuerySchema = Joi.object({
+  name: Joi.string().trim().min(1).max(255),
+  venue: Joi.string().trim().min(1).max(255),
+  category: Joi.string().trim().min(1).max(255),
+  startDate: Joi.date().iso(),
+  endDate: Joi.date().iso(),
+  minPrice: Joi.number().min(0).max(99999999.99),
+  maxPrice: Joi.number().min(0).max(99999999.99),
+});
+
 const router = express.Router();
 
 router.get("/", list);
+
+// Must be registered before "/:id" so "search" is not treated as an event id.
+router.get(
+  "/search",
+  validate({ query: searchQuerySchema }, VALIDATION_OPTIONS),
+  search
+);
 
 router.get(
   "/:id",
@@ -71,6 +94,17 @@ router.put(
     VALIDATION_OPTIONS
   ),
   update
+);
+
+router.post(
+  "/:id/add-seats",
+  authenticate,
+  authorize("ADMIN"),
+  validate(
+    { params: eventIdSchema, body: addSeatsSchema },
+    VALIDATION_OPTIONS
+  ),
+  addSeats
 );
 
 router.delete(

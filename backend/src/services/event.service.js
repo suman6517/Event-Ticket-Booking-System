@@ -3,6 +3,13 @@ const eventRepository = require("../repositories/event.repository");
 
 const EVENT_NOT_FOUND_MESSAGE = "Event not found";
 const DUPLICATE_EVENT_CODE_MESSAGE = "Event code already exists";
+const INVALID_DATE_RANGE_MESSAGE =
+  "startDate must be on or before endDate";
+const INVALID_PRICE_RANGE_MESSAGE =
+  "minPrice must not exceed maxPrice";
+const SEAT_OVERFLOW_MESSAGE =
+  "Adding these seats would exceed the maximum available seats";
+const MAX_AVAILABLE_SEATS = 2147483647;
 
 const isDuplicateEventCodeError = (error) =>
   error?.name === "SequelizeUniqueConstraintError";
@@ -79,10 +86,60 @@ const deleteEvent = async (id) => {
   await eventRepository.deleteEvent(event);
 };
 
+/**
+ * Adds seats to an event using an atomic database increment, so concurrent
+ * requests never lose updates and no other event field (or booking) changes.
+ * Sold-out events (availableSeats = 0) can also receive seats.
+ */
+const addSeatsToEvent = async (id, seats) => {
+  const event = await getEventById(id);
+
+  if (Number(event.availableSeats) + seats > MAX_AVAILABLE_SEATS) {
+    throw new AppError(SEAT_OVERFLOW_MESSAGE, 400);
+  }
+
+  const [affectedRows] = await eventRepository.addSeats(event.id, seats);
+
+  if (!affectedRows) {
+    throw new AppError(EVENT_NOT_FOUND_MESSAGE, 404);
+  }
+
+  return eventRepository.findById(event.id);
+};
+
+/**
+ * Searches events with AND-combined filters. Boundary values are inclusive.
+ * Contradictory ranges are rejected here as business rules; individual
+ * value validation (types, negative prices, invalid dates) happens in the
+ * route Joi schema.
+ */
+const searchEvents = (filters = {}) => {
+  if (
+    filters.startDate !== undefined &&
+    filters.endDate !== undefined &&
+    new Date(filters.startDate).getTime() >
+      new Date(filters.endDate).getTime()
+  ) {
+    throw new AppError(INVALID_DATE_RANGE_MESSAGE, 400);
+  }
+
+  if (
+    filters.minPrice !== undefined &&
+    filters.maxPrice !== undefined &&
+    Number(filters.minPrice) > Number(filters.maxPrice)
+  ) {
+    throw new AppError(INVALID_PRICE_RANGE_MESSAGE, 400);
+  }
+
+  return eventRepository.findByFilters(filters);
+};
+
 module.exports = {
   listEvents,
   getEventById,
   createEvent,
   updateEvent,
   deleteEvent,
+  addSeatsToEvent,
+  searchEvents,
 };

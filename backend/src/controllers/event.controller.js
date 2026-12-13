@@ -5,6 +5,8 @@ const {
   createEvent,
   updateEvent,
   deleteEvent,
+  addSeatsToEvent,
+  searchEvents,
 } = require("../services/event.service");
 
 const list = async (req, res, next) => {
@@ -71,6 +73,38 @@ const update = async (req, res, next) => {
   }
 };
 
+const search = async (req, res, next) => {
+  try {
+    const events = await searchEvents(req.query);
+
+    res.status(200).json({
+      success: true,
+      message: "Events retrieved successfully",
+      data: {
+        events: events.map(toPublicEvent),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const addSeats = async (req, res, next) => {
+  try {
+    const event = await addSeatsToEvent(req.params.id, req.body.seats);
+
+    res.status(200).json({
+      success: true,
+      message: "Seats added successfully",
+      data: {
+        event: toPublicEvent(event),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const remove = async (req, res, next) => {
   try {
     await deleteEvent(req.params.id);
@@ -90,4 +124,6 @@ module.exports = {
   create,
   update,
   remove,
+  search,
+  addSeats,
 };
