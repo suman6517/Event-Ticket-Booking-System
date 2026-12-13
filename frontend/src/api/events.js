@@ -30,6 +30,26 @@ export const getEventById = async (id, { signal } = {}) => {
   return response.data.data.event;
 };
 
+export const createEvent = async (payload) => {
+  const response = await api.post("/events", payload);
+  return response.data.data.event;
+};
+
+export const updateEvent = async (id, payload) => {
+  const response = await api.put(`/events/${id}`, payload);
+  return response.data.data.event;
+};
+
+export const deleteEvent = async (id) => {
+  const response = await api.delete(`/events/${id}`);
+  return response.data;
+};
+
+export const addSeatsToEvent = async (id, seats) => {
+  const response = await api.post(`/events/${id}/add-seats`, { seats });
+  return response.data.data.event;
+};
+
 /** True when any supported search filter carries a value. */
 export const hasActiveFilters = (filters = {}) =>
   Object.values(filters).some(
