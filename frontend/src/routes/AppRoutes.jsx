@@ -9,6 +9,7 @@ import UserDashboardPage from "../pages/user/UserDashboardPage";
 import EventsPage from "../pages/user/EventsPage";
 import EventDetailsPage from "../pages/user/EventDetailsPage";
 import BookTicketsPage from "../pages/user/BookTicketsPage";
+import BookingSuccessPage from "../pages/user/BookingSuccessPage";
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
 
 export default function AppRoutes() {
@@ -25,6 +26,10 @@ export default function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<UserDashboardPage />} />
           <Route path="/events/:id/book" element={<BookTicketsPage />} />
+          <Route
+            path="/booking/success/:bookingId"
+            element={<BookingSuccessPage />}
+          />
         </Route>
 
         <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
