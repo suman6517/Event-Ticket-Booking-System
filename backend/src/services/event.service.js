@@ -9,10 +9,15 @@ const INVALID_PRICE_RANGE_MESSAGE =
   "minPrice must not exceed maxPrice";
 const SEAT_OVERFLOW_MESSAGE =
   "Adding these seats would exceed the maximum available seats";
+const EVENT_HAS_BOOKINGS_MESSAGE =
+  "Cannot delete this event because existing bookings are associated with it.";
 const MAX_AVAILABLE_SEATS = 2147483647;
 
 const isDuplicateEventCodeError = (error) =>
   error?.name === "SequelizeUniqueConstraintError";
+
+const isForeignKeyConstraintError = (error) =>
+  error?.name === "SequelizeForeignKeyConstraintError";
 
 const duplicateEventCodeError = () =>
   new AppError(DUPLICATE_EVENT_CODE_MESSAGE, 409);
@@ -83,7 +88,19 @@ const updateEvent = async (id, attributes) => {
 const deleteEvent = async (id) => {
   const event = await getEventById(id);
 
-  await eventRepository.deleteEvent(event);
+  try {
+    await eventRepository.deleteEvent(event);
+  } catch (error) {
+    // Bookings reference events with ON DELETE RESTRICT, so the database
+    // rejects deletion while bookings exist. Only that specific error
+    // becomes a 409; every other error keeps its original handling and
+    // no raw SQL/database details reach the response.
+    if (isForeignKeyConstraintError(error)) {
+      throw new AppError(EVENT_HAS_BOOKINGS_MESSAGE, 409);
+    }
+
+    throw error;
+  }
 };
 
 /**

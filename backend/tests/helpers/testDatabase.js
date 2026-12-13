@@ -8,6 +8,18 @@
  *   ends with "_test".
  *
  * This helper never forces syncs, drops databases/tables, or truncates.
+ *
+ * Fresh-environment setup (one-time, per database server):
+ * - The bookings foreign keys (ON DELETE RESTRICT) exist only if the schema
+ *   was created by the migrations (npm run db:migrate:test) or by a model
+ *   sync() with constraints enabled. Either path requires the application
+ *   MySQL user to hold REFERENCES on the test database (plus DROP there if
+ *   migration rollback will be exercised), e.g.:
+ *     GRANT REFERENCES, DROP ON `event_booking_test`.* TO '<app-user>'@'%';
+ * - Prepared-with-migrations is preferred: it is the production schema.
+ *   Suites still call sync() as a no-op safety net for unprepared local DBs,
+ *   but FK-dependent behavior (e.g. event-deletion 409) requires the
+ *   migrated schema or a sync with constraints enabled.
  */
 
 require("dotenv").config({ quiet: true });

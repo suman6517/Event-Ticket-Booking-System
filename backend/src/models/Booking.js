@@ -77,29 +77,38 @@ const Booking = sequelize.define(
  * once when the model module is loaded. User and Event do not import Booking,
  * so this does not create a circular dependency.
  *
- * Database-level constraints are disabled because the configured MySQL user
- * does not have REFERENCES permission. Application-level checks therefore
- * replace database-level foreign-key enforcement.
+ * Foreign keys mirror the production migrations (authoritative schema;
+ * see backend/migrations/20261213000003-create-bookings-table.js):
+ * ON DELETE RESTRICT preserves booking history instead of letting a
+ * parent deletion cascade away or orphan bookings, and ON UPDATE CASCADE
+ * follows referenced id changes. Creating these constraints via sync()
+ * (test fallback only) requires the connecting MySQL user to hold the
+ * REFERENCES privilege on the referenced tables.
  */
+const bookingAssociationOptions = {
+  onDelete: "RESTRICT",
+  onUpdate: "CASCADE",
+};
+
 User.hasMany(Booking, {
   foreignKey: "userId",
   as: "bookings",
-  constraints: false,
+  ...bookingAssociationOptions,
 });
 Event.hasMany(Booking, {
   foreignKey: "eventId",
   as: "bookings",
-  constraints: false,
+  ...bookingAssociationOptions,
 });
 Booking.belongsTo(User, {
   foreignKey: "userId",
   as: "user",
-  constraints: false,
+  ...bookingAssociationOptions,
 });
 Booking.belongsTo(Event, {
   foreignKey: "eventId",
   as: "event",
-  constraints: false,
+  ...bookingAssociationOptions,
 });
 
 module.exports = {
