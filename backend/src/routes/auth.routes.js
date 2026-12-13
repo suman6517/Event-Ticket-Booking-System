@@ -1,8 +1,9 @@
 const express = require("express");
 const Joi = require("joi");
 
+const { authenticate } = require("../middleware/authenticate");
 const { validate } = require("../middleware/validate");
-const { register, login } = require("../controllers/auth.controller");
+const { register, login, me } = require("../controllers/auth.controller");
 
 const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 const PASSWORD_COMPLEXITY_MESSAGE =
@@ -45,5 +46,7 @@ router.post(
   validate({ body: loginSchema }, VALIDATION_OPTIONS),
   login
 );
+
+router.get("/me", authenticate, me);
 
 module.exports = router;

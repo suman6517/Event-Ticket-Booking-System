@@ -5,9 +5,12 @@ const { User } = require("../models/User");
  */
 const findByEmail = (email) => User.findOne({ where: { email } });
 
+const findById = (id) => User.findByPk(id);
+
 const createUser = (attributes) => User.create(attributes);
 
 module.exports = {
   findByEmail,
+  findById,
   createUser,
 };

@@ -78,7 +78,23 @@ const loginUser = async ({ email, password }) => {
   };
 };
 
+/**
+ * Returns the current database record for an authenticated user.
+ *
+ * The id comes from the verified JWT payload; request input is never used.
+ */
+const getCurrentUser = async (userId) => {
+  const user = await userRepository.findById(userId);
+
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+
+  return user;
+};
+
 module.exports = {
   registerUser,
   loginUser,
+  getCurrentUser,
 };

@@ -1,4 +1,8 @@
-const { registerUser, loginUser } = require("../services/auth.service");
+const {
+  registerUser,
+  loginUser,
+  getCurrentUser,
+} = require("../services/auth.service");
 
 const toPublicUser = (user) => ({
   id: user.id,
@@ -41,7 +45,24 @@ const login = async (req, res, next) => {
   }
 };
 
+const me = async (req, res, next) => {
+  try {
+    const user = await getCurrentUser(req.user.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Current user retrieved successfully",
+      data: {
+        user: toPublicUser(user),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
+  me,
 };
