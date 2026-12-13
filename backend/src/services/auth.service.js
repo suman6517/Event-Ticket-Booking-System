@@ -1,10 +1,36 @@
 const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 
 const { AppError } = require("../errors/AppError");
 const userRepository = require("../repositories/user.repository");
 
 const BCRYPT_SALT_ROUNDS = 10;
 const PUBLIC_REGISTRATION_ROLE = "USER";
+const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
+
+const getJwtConfig = () => {
+  const secret = process.env.JWT_SECRET;
+  const expiresIn = process.env.JWT_EXPIRES_IN;
+
+  if (!secret || !expiresIn) {
+    throw new Error("JWT configuration is missing");
+  }
+
+  return { secret, expiresIn };
+};
+
+const signAccessToken = (user) => {
+  const { secret, expiresIn } = getJwtConfig();
+
+  return jwt.sign(
+    {
+      id: user.id,
+      role: user.role,
+    },
+    secret,
+    { expiresIn }
+  );
+};
 
 /**
  * Registers a public user.
@@ -28,6 +54,31 @@ const registerUser = async ({ email, password }) => {
   });
 };
 
+/**
+ * Authenticates a user and returns a signed access token.
+ *
+ * Unknown email and incorrect password deliberately produce the same error.
+ */
+const loginUser = async ({ email, password }) => {
+  const user = await userRepository.findByEmail(email);
+
+  if (!user) {
+    throw new AppError(INVALID_CREDENTIALS_MESSAGE, 401);
+  }
+
+  const passwordMatches = await bcrypt.compare(password, user.password);
+
+  if (!passwordMatches) {
+    throw new AppError(INVALID_CREDENTIALS_MESSAGE, 401);
+  }
+
+  return {
+    token: signAccessToken(user),
+    user,
+  };
+};
+
 module.exports = {
   registerUser,
+  loginUser,
 };

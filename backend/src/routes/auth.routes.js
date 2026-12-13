@@ -2,7 +2,7 @@ const express = require("express");
 const Joi = require("joi");
 
 const { validate } = require("../middleware/validate");
-const { register } = require("../controllers/auth.controller");
+const { register, login } = require("../controllers/auth.controller");
 
 const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 const PASSWORD_COMPLEXITY_MESSAGE =
@@ -26,12 +26,24 @@ const registerSchema = Joi.object({
     }),
 });
 
+// Login only requires a non-empty password; registration rules do not apply.
+const loginSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().required(),
+  password: Joi.string().required(),
+});
+
 const router = express.Router();
 
 router.post(
   "/register",
   validate({ body: registerSchema }, VALIDATION_OPTIONS),
   register
+);
+
+router.post(
+  "/login",
+  validate({ body: loginSchema }, VALIDATION_OPTIONS),
+  login
 );
 
 module.exports = router;
